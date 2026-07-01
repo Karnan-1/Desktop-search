@@ -20,13 +20,13 @@ struct SettingsView: View {
                 }
 
                 SecureField(
-                    "DeepL API key (fallback, optional)",
+                    "DeepL API key",
                     text: Binding(
                         get: { viewModel.preferences.deepLAPIKey ?? "" },
                         set: { viewModel.setDeepLAPIKey($0) }
                     )
                 )
-                Text("Only used on macOS versions below 15, where on-device translation isn't available.")
+                Text("Required for translation. Get a free API key at deepl.com/pro-api.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

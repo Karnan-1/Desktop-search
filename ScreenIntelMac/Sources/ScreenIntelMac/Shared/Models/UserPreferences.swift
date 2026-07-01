@@ -9,9 +9,8 @@ struct UserPreferences: Codable, Equatable {
     var saveHistory: Bool
     var retainCapturedImages: Bool
     var captureShortcut: ShortcutBinding
-    /// Optional user-supplied DeepL API key, used as the translation fallback
-    /// provider when the system Translation framework is unavailable
-    /// (pre-macOS 15). Never hardcoded.
+    /// Optional user-supplied DeepL API key — DeepL is the only translation
+    /// provider on this app's macOS 12.3 floor. Never hardcoded.
     var deepLAPIKey: String?
 
     static let `default` = UserPreferences(

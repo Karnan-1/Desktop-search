@@ -1,37 +1,29 @@
-import SwiftUI
+import AppKit
 
+/// Plain AppKit entry point.
+///
+/// The original design used SwiftUI's `App`/`Scene` lifecycle
+/// (`MenuBarExtra`, a singleton `Window(id:)` for History, and a `Settings`
+/// scene with `SettingsLink` for Preferences), but `MenuBarExtra`, `Window`,
+/// `openWindow`, and `SettingsLink` all require macOS 13+/14+ — newer than
+/// this app's macOS 12.3 floor. `AppDelegate` manages an `NSStatusItem` and
+/// plain `NSWindow`s hosting the same SwiftUI views instead, which is the
+/// traditional, version-independent way to build a menu-bar-only utility.
 @main
-struct ScreenIntelMacApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some Scene {
-        MenuBarExtra("ScreenIntelMac", systemImage: "text.viewfinder") {
-            MenuBarContentView(
-                onCapture: { appDelegate.coordinator.startCapture() },
-                onOpenHistory: { openWindow(id: "history") }
-            )
+struct ScreenIntelMacMain {
+    static func main() {
+        guard #available(macOS 12.3, *) else {
+            let alert = NSAlert()
+            alert.messageText = "macOS 12.3 or later required"
+            alert.informativeText = "ScreenIntelMac needs macOS 12.3 or later (for ScreenCaptureKit) to run."
+            alert.alertStyle = .critical
+            alert.runModal()
+            exit(1)
         }
 
-        Window("History", id: "history") {
-            HistoryWindowView(
-                viewModel: HistoryViewModel(
-                    repository: appDelegate.dependencies.historyRepository,
-                    clipboard: appDelegate.dependencies.clipboard,
-                    previewStore: appDelegate.dependencies.previewImageStore
-                )
-            )
-        }
-        .windowResizability(.contentSize)
-
-        Settings {
-            SettingsView(
-                viewModel: SettingsViewModel(
-                    store: appDelegate.dependencies.preferencesStore,
-                    loginManager: appDelegate.dependencies.loginManager,
-                    clearHistory: { appDelegate.dependencies.historyRepository.clearAll() }
-                )
-            )
-        }
+        let application = NSApplication.shared
+        let delegate = AppDelegate()
+        application.delegate = delegate
+        application.run()
     }
 }

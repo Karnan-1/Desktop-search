@@ -10,14 +10,22 @@ network call is ever made as part of capture or recognition. Translation is
 the only feature that may leave the device, and only through an explicit,
 swappable provider.
 
+> **Targeting macOS 12.3 (Monterey), not 14.** The original design targeted
+> macOS 14/Xcode 15+ to use `MenuBarExtra`, SwiftData, `SMAppService`, and
+> Apple's on-device Translation framework. It was rebuilt for macOS 12.3 to
+> run on older hardware that can't be upgraded past Monterey. See
+> [Why macOS 12.3](#why-macos-123-not-14) for what that traded away.
+
 ## Prerequisites
 
-- **To run:** macOS 14 (Sonoma) or later.
-- **For on-device translation:** macOS 15 (Sequoia) or later. On macOS 14,
-  translation falls back to DeepL (if you supply an API key) or is disabled
-  with a clear "not set up" message.
-- **To build:** Xcode 15+ or the Swift 5.10 toolchain (`swift build` from the
-  command line — no `.xcodeproj` involved).
+- **To run:** macOS 12.3 (Monterey) or later — 12.3 specifically, since that's
+  when ScreenCaptureKit (the capture backend) was introduced.
+- **For translation:** a free [DeepL API key](https://www.deepl.com/pro-api),
+  entered in Preferences. Apple's on-device Translation framework requires
+  macOS 14.4+, so it isn't used here at all — see below.
+- **To build:** Xcode 14.2 (the newest Xcode that still runs on Monterey) or
+  a Swift 5.7 toolchain. `swift build` from the command line — no
+  `.xcodeproj` involved.
 
 ## Build
 
@@ -68,21 +76,24 @@ bar (a small icon near the clock). Click it for **Capture Screen**,
 The first capture attempt checks Screen Recording access. If it isn't
 granted, macOS prompts you; if you've already denied it, the results panel
 shows a **Screen Recording permission required** state with a button that
-deep-links straight to the relevant System Settings pane. No other
-permission is ever requested.
+deep-links straight to the relevant System Settings pane.
+
+Toggling **Launch at Login** in Preferences will separately prompt once for
+permission to control System Events (used to add/remove the login item —
+see below). Neither permission is requested until the moment it's actually
+needed.
 
 ### History & Settings
 
-Every successful capture with recognized text is saved locally (SwiftData)
-— timestamp, text, detected language, target language, and average OCR
-confidence — unless you turn history off in Preferences. Preview images are
-only kept if you separately opt in to "retain captured images"; they're
-stored under `~/Library/Application Support/com.screenintel.mac/Previews/`.
+Every successful capture with recognized text is saved locally — timestamp,
+text, detected language, target language, and average OCR confidence —
+unless you turn history off in Preferences. Preview images are only kept if
+you separately opt in to "retain captured images"; they're stored under
+`~/Library/Application Support/com.screenintel.mac/Previews/`.
 
 Preferences also cover: default translation target language, launch at
-login (via `SMAppService`, a real login-item registration, not just a
-stored flag), and a DeepL API key field for the translation fallback on
-macOS < 15.
+login, and a DeepL API key field (required for translation to work at all
+on this OS floor).
 
 ## Test
 
@@ -99,14 +110,14 @@ Codable round-tripping and the default shortcut binding.
 
 ```
 Sources/ScreenIntelMac/
-├── App/          entry point (MenuBarExtra scene), DI container, capture state machine
+├── App/          entry point (plain AppKit + NSStatusItem), DI container, capture state machine
 ├── Features/
 │   ├── Capture/  per-display dimmed overlay + drag-select, ScreenCaptureKit capture
 │   ├── OCR/      Vision-based text recognition + result models
-│   ├── Translate/ TranslationProviding + system/DeepL implementations
+│   ├── Translate/ TranslationProviding + DeepL implementation
 │   ├── Search/   NSWorkspace browser handoff
 │   ├── Results/  floating results panel (view + view model + NSPanel)
-│   ├── History/  SwiftData model + repository + history window
+│   ├── History/  JSON-file-backed repository + history window
 │   └── Settings/ preferences store + settings view
 ├── Platform/     permissions, clipboard, logging, global hotkey (Carbon)
 └── Shared/       models, design-system constants, coordinate-conversion utilities
@@ -118,6 +129,31 @@ showingResults → (back to idle on dismiss/error)`. Every transition —
 including permission prompts, overlay dismissal, and async OCR completing —
 goes through this single place, which is what prevents those async steps
 from racing each other into an inconsistent UI.
+
+## Why macOS 12.3, not 14
+
+This app was originally speced against macOS 14/Xcode 15+, using four APIs
+that turned out to be newer than that: `SCScreenshotManager` (macOS 14),
+SwiftData (macOS 14), `SMAppService` (macOS 13), and Apple's on-device
+Translation framework (macOS 14.4+). All four required rework to run on
+older hardware capped at macOS 12 (Monterey) by Apple's own compatibility
+matrix, together with `MenuBarExtra`/`Window`/`Settings`/`SettingsLink`
+(macOS 13/14 SwiftUI scene APIs) not being available either. What changed:
+
+| Feature | macOS 14 design | macOS 12.3 replacement |
+|---|---|---|
+| Screenshot capture | `SCScreenshotManager.captureImage` (one-shot, macOS 14+) | `SCStream` + `SCStreamOutput`, grab the first frame, stop (ScreenCaptureKit itself is macOS 12.3+) |
+| History storage | SwiftData `@Model` | Plain `Codable` struct array, persisted as JSON |
+| Login item | `SMAppService.mainApp` | `NSAppleScript` driving System Events' Login Items (the long-standing pre-`SMAppService` mechanism) |
+| Translation | On-device `Translation` framework (macOS 14.4+), DeepL fallback | DeepL only — the `Translation` module doesn't exist in SDKs old enough to still support macOS 12.3 |
+| Menu bar / windows | SwiftUI `MenuBarExtra` + `Window(id:)` + `Settings` scene + `SettingsLink` | Plain `NSStatusItem` + `NSMenu` + manually managed `NSWindow`s hosting the same SwiftUI views |
+
+The package's declared deployment target (`Package.swift`) is macOS 12.0;
+the practical floor is 12.3, enforced via `Info.plist`'s
+`LSMinimumSystemVersion` and `@available(macOS 12.3, *)` on the
+ScreenCaptureKit-touching types (`ScreenRegionCapturer`, `CaptureCoordinator`,
+`AppDelegate`). If somehow launched on macOS 12.0–12.2, `main()` shows an
+alert explaining the actual requirement instead of crashing silently.
 
 ## Known gaps
 
@@ -133,21 +169,26 @@ silently missing:
   nothing in the app currently calls them — v1 doesn't host captured images
   anywhere publicly reachable, which a Lens image-URL search requires. Text
   search is fully wired up.
-- **No onboarding beyond the OS permission prompt.** First-run experience is
+- **No onboarding beyond the OS permission prompts.** First-run experience is
   just "press ⌘⇧2, macOS asks for Screen Recording access."
 - **No QR/barcode/object recognition, structured table/code capture, or
   local AI summarization.** OCR is plain-text recognition only.
-- **Not independently build-verified on macOS.** This was written in a
-  Linux container with no Swift toolchain and no access to
-  AppKit/Vision/ScreenCaptureKit/Carbon/Translation/ServiceManagement —
-  every API call was hand-checked against known signatures, but
-  `swift build` / `swift test` have not actually been run. Please run both
-  on real macOS hardware before relying on this; if something doesn't
-  compile, it's most likely a small signature mismatch in one of the
-  Carbon hotkey calls or the `.translationTask` bridge, since those are the
-  two spots using the least common APIs.
-- **Translation session reuse.** `SystemTranslationProvider` requests a
-  fresh `TranslationSession` on every call rather than caching one per
-  language pair. Fine for v1's on-demand usage pattern, but worth revisiting
-  if translation is ever triggered more frequently (e.g. auto-translate on
-  capture).
+- **No on-device translation, on any OS version.** DeepL is the only
+  provider — see the table above for why.
+- **Login item via AppleScript, not a modern API.** It works, but it's the
+  legacy System Events mechanism (with its own one-time Automation
+  permission prompt) rather than something sandboxable or App Store-safe;
+  fine for a direct-download utility, worth revisiting if this ever needs
+  to be sandboxed.
+- **Not independently build-verified on macOS.** This was written and
+  rewritten in a Linux container with no Swift toolchain and no access to
+  AppKit/Vision/ScreenCaptureKit/Carbon/ServiceManagement/AppleScript —
+  every API call was hand-checked against known signatures for both the
+  original macOS 14 design and this macOS 12.3 rework, but `swift build` /
+  `swift test` have not actually been run. Please run both on real macOS
+  hardware before relying on this. If something doesn't compile, the
+  highest-risk spots are: the Carbon hotkey handler
+  (`Platform/Shortcuts/GlobalHotKeyManager.swift`), the `SCStream`-based
+  single-frame capture (`Features/Capture/ScreenRegionCapturer.swift`), and
+  the `NSAppleScript`-based login item (`Features/Settings/LaunchAtLoginManager.swift`)
+  — those three use the least common APIs of the rework.

@@ -91,7 +91,7 @@ final class ResultsPanelViewModel: ObservableObject {
     private func flashCopyFeedback() {
         didCopyText = true
         Task {
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
             didCopyText = false
         }
     }

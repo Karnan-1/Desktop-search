@@ -9,7 +9,7 @@ struct TranslateTabView: View {
         VStack(alignment: .leading, spacing: Layout.controlSpacing) {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(nsColor: .textBackgroundColor))
+                .background(Color(NSColor.textBackgroundColor))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
 
             switch viewModel.state {

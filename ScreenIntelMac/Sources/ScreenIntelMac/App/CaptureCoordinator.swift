@@ -17,6 +17,12 @@ enum CaptureFlowState: Equatable {
 /// OCR is still running, a permission prompt overlapping with region
 /// selection — is prevented by routing every transition through this single
 /// place instead of letting each feature manage its own local state.
+///
+/// Marked `@available(macOS 12.3, *)` because it owns a `ScreenRegionCapturer`,
+/// which needs ScreenCaptureKit (introduced in macOS 12.3) — that's the app's
+/// real practical floor even though the package's declared deployment target
+/// is macOS 12.0.
+@available(macOS 12.3, *)
 @MainActor
 final class CaptureCoordinator {
     private(set) var state: CaptureFlowState = .idle

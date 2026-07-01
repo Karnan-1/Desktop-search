@@ -1,8 +1,9 @@
 import Foundation
 
-/// Fallback translation provider using DeepL's REST API. Used when running
-/// below macOS 15 (no on-device Translation framework) or when the user has
-/// supplied their own API key — never a hardcoded one.
+/// Translation provider using DeepL's REST API — the only translation
+/// backend on this app's macOS 12.3 floor, since Apple's on-device
+/// Translation framework requires macOS 14.4+. Used whenever the user
+/// supplies their own API key; never a hardcoded one.
 final class DeepLTranslationProvider: TranslationProviding {
     private let apiKey: String
     private let session: URLSession

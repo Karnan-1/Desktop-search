@@ -1,15 +1,16 @@
 import Foundation
 
-/// Picks the best available translation provider: the on-device system
-/// Translation framework when running macOS 15+, otherwise DeepL if the user
-/// has supplied an API key, otherwise a no-op provider that surfaces a clear
-/// "not set up" error instead of doing nothing silently.
+/// Picks the best available translation provider.
+///
+/// The natural primary choice would be Apple's on-device system Translation
+/// framework, but it requires macOS 14.4+ (and the `Translation` module
+/// isn't even present in SDKs old enough to still support this app's macOS
+/// 12.3 floor), so it isn't available here at all. DeepL is the sole
+/// provider when the user supplies an API key; otherwise translation is a
+/// no-op that surfaces a clear "not set up" error instead of doing nothing
+/// silently.
 enum TranslationProviderFactory {
-    @MainActor
     static func makeProvider(deepLAPIKey: String?) -> TranslationProviding {
-        if #available(macOS 15.0, *) {
-            return SystemTranslationProvider()
-        }
         if let deepLAPIKey, !deepLAPIKey.isEmpty {
             return DeepLTranslationProvider(apiKey: deepLAPIKey)
         }

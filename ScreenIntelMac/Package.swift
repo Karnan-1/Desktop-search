@@ -1,10 +1,10 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 5.7
 import PackageDescription
 
 let package = Package(
     name: "ScreenIntelMac",
     platforms: [
-        .macOS(.v14)
+        .macOS(.v12)
     ],
     products: [
         .executable(name: "ScreenIntelMac", targets: ["ScreenIntelMac"])

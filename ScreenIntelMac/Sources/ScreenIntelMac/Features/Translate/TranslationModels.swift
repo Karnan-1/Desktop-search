@@ -13,7 +13,7 @@ enum TranslationError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unavailable:
-            return "Translation isn't set up yet. Add a DeepL API key in Preferences, or use macOS 15+ for on-device translation."
+            return "Translation isn't set up yet. Add a DeepL API key in Preferences to enable it."
         case .requestFailed(let message):
             return message
         }

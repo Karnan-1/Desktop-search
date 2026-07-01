@@ -30,7 +30,12 @@ final class VisionOCRProvider: OCRProviding {
             }
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = true
-            request.automaticallyDetectsLanguage = true
+            // Added in a later Vision update than this app's macOS 12.3
+            // floor guarantees; guard it so we still build and run correctly
+            // on the oldest supported OS.
+            if #available(macOS 13.0, *) {
+                request.automaticallyDetectsLanguage = true
+            }
 
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
             do {

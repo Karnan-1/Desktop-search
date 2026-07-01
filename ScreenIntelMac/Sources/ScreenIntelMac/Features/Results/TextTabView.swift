@@ -12,7 +12,7 @@ struct TextTabView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
             }
-            .background(Color(nsColor: .textBackgroundColor))
+            .background(Color(NSColor.textBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 8))
 
             Button(viewModel.didCopyText ? "Copied" : "Copy All") {

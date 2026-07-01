@@ -14,5 +14,5 @@ enum Layout {
 enum Palette {
     static let dimOverlay = Color.black.opacity(0.35)
     static let selectionBorder = Color.white
-    static let panelBackground = Color(nsColor: .windowBackgroundColor)
+    static let panelBackground = Color(NSColor.windowBackgroundColor)
 }

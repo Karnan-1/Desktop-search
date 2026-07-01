@@ -1,10 +1,12 @@
 import Foundation
-import SwiftData
 
 /// A single stored capture in the local history store.
-@Model
-final class CaptureRecord {
-    @Attribute(.unique) var id: UUID
+///
+/// SwiftData (the originally natural fit for this) requires macOS 14, newer
+/// than this app's macOS 12.3 floor, so history is a plain `Codable` array
+/// persisted as JSON by `HistoryRepository` instead.
+struct CaptureRecord: Codable, Identifiable, Equatable {
+    let id: UUID
     var timestamp: Date
     var recognizedText: String
     var detectedSourceLanguage: String?

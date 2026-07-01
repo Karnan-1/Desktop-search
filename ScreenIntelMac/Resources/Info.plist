@@ -21,11 +21,13 @@
     <key>LSUIElement</key>
     <true/>
     <key>LSMinimumSystemVersion</key>
-    <string>14.0</string>
+    <string>12.3</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSScreenCaptureUsageDescription</key>
     <string>ScreenIntelMac needs to capture a region of your screen to extract and translate text with on-device OCR.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>ScreenIntelMac uses System Events to register or unregister itself as a login item when you toggle "Launch at Login" in Preferences.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
 </dict>

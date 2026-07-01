@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 
 /// Composition root: builds every concrete service once and hands out the
 /// protocol-typed references features depend on.
@@ -22,7 +21,7 @@ final class AppDependencies {
         permissionCoordinator = ScreenRecordingPermissionCoordinator()
         ocrProvider = VisionOCRProvider()
         loginManager = LaunchAtLoginManager()
-        historyRepository = HistoryRepository(modelContainer: HistoryRepository.makeDefaultContainer())
+        historyRepository = HistoryRepository()
         previewImageStore = PreviewImageStore()
         hotKeyManager = GlobalHotKeyManager()
     }
